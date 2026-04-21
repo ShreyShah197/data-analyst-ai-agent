@@ -1,0 +1,22 @@
+# --- API & Server ---
+fastapi
+uvicorn[standard]
+pydantic
+
+# --- Security & Environment ---
+python-dotenv
+PyJWT
+
+# --- AI & LangGraph ---
+langgraph
+langchain
+langchain-core
+langchain-anthropic 
+langchain-openai
+langchain-google-genai
+
+# --- Database ---
+psycopg2-binary      # Using -binary is much safer for easy installation
+
+# --- MCP ---
+mcp

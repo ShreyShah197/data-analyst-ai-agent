@@ -1,0 +1,6 @@
+langchain
+langgraph
+langchain-anthropic
+pydantic
+langchain-openai
+langchain-google-genai

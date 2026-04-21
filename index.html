@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survey GPT - Analytics Portal</title>
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+    <style>
+        /* --- Base Styles --- */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background-color: #f4f7f9;
+            color: #333;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #111;
+            margin-bottom: 10px;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+        }
+
+        /* --- Search Bar Styles --- */
+        .search-box {
+            display: flex;
+            width: 100%;
+            background: white;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 40px;
+            border: 1px solid #e0e0e0;
+            transition: box-shadow 0.3s;
+        }
+
+        .search-box:focus-within {
+            box-shadow: 0 6px 20px rgba(0, 102, 204, 0.15);
+            border-color: #0066cc;
+        }
+
+        .search-input {
+            flex-grow: 1;
+            border: none;
+            padding: 20px 25px;
+            font-size: 1.1em;
+            outline: none;
+        }
+
+        .analyze-btn {
+            background: #0066cc;
+            color: white;
+            border: none;
+            padding: 0 35px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .analyze-btn:hover {
+            background: #0052a3;
+        }
+
+        .analyze-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+
+        /* --- Loader Styles --- */
+        .loader-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            margin: 40px 0;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #0066cc;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loader-text {
+            color: #666;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+
+        /* --- Dashboard & Widget Styles --- */
+        .dashboard {
+            display: grid;
+            gap: 30px;
+            width: 100%;
+        }
+
+        .widget {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .widget-title {
+            margin-top: 0;
+            font-size: 1.4em;
+            color: #111;
+        }
+
+        .insight-text {
+            font-size: 1.1em;
+            line-height: 1.6;
+            color: #444;
+            border-left: 4px solid #0066cc;
+            padding-left: 15px;
+            margin-bottom: 20px;
+            background: #f0f7ff;
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            white-space: pre-line;
+        }
+
+        /* KPI & Tables */
+        .metric-container {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .metric-label {
+            font-size: 1.2em;
+            color: #666;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .metric-kpi {
+            font-size: 4em;
+            font-weight: bold;
+            color: #0066cc;
+            margin: 5px 0;
+        }
+
+        .table-container {
+            margin-top: 20px;
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95em;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .data-table th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .data-table tr:nth-child(even) {
+            background-color: #fcfcfc;
+        }
+
+        .error-box {
+            background: #fee;
+            border: 1px solid #fcc;
+            padding: 15px;
+            border-radius: 8px;
+            color: #c00;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        /* Download Button Specific Style */
+        .download-btn {
+            margin-top: 15px;
+            padding: 8px 15px;
+            font-size: 0.9em;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        .download-btn:hover {
+            background-color: #218838;
+        }
+
+        stop-btn {
+            background: #dc3545;
+            /* Red color */
+            color: white;
+            border: none;
+            padding: 0 25px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: none;
+            /* Hidden by default */
+        }
+
+        .stop-btn:hover {
+            background: #c82333;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>Survey GPT</h1>
+        <p class="subtitle">Ask any question about the election data, demographics, or tracking polls.</p>
+
+        <div class="search-box">
+            <input type="text" id="queryInput" class="search-input"
+                placeholder="e.g., What is the NDA margin in Guntur district?" onkeypress="handleKeyPress(event)">
+            <button id="analyzeBtn" class="analyze-btn" onclick="executeSearch()">Analyze</button>
+            <button id="stopBtn" class="stop-btn" onclick="stopSearch()">Stop</button>
+        </div>
+
+        <div id="loader" class="loader-container">
+            <div class="spinner"></div>
+            <div class="loader-text" id="loaderText">AI is writing SQL and analyzing data...</div>
+        </div>
+
+        <div class="dashboard" id="dashboard"></div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8000/api/v1/analyze";
+        // NOTE: If you are testing with Auth, remember to put your test token here!
+        const testToken = "YOUR_TEST_TOKEN_HERE";
+
+
+        function handleKeyPress(event) {
+            if (event.key === "Enter") executeSearch();
+        }
+
+        let currentAbortController = null; // Global controller to track the active request
+
+        function stopSearch() {
+            if (currentAbortController) {
+                currentAbortController.abort(); // This instantly kills the fetch request!
+            }
+        }
+
+        async function executeSearch() {
+            const inputField = document.getElementById('queryInput');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const loader = document.getElementById('loader');
+            const loaderText = document.getElementById('loaderText');
+            const dashboard = document.getElementById('dashboard');
+            const query = inputField.value.trim();
+
+            if (!query) return;
+
+            // 1. Create a fresh AbortController for this new request
+            currentAbortController = new AbortController();
+
+            // Reset UI & Swap Buttons
+            dashboard.innerHTML = '';
+            loader.style.display = 'flex';
+            loaderText.innerText = "Initializing AI Agents...";
+            inputField.disabled = true;
+            analyzeBtn.style.display = 'none'; // Hide Analyze
+            stopBtn.style.display = 'block';   // Show Stop
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query, model: "Claude Sonnet 4.5" }),
+                    signal: currentAbortController.signal // 2. Attach the kill switch to the fetch!
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`Server Error: ${response.status} - ${errText}`);
+                }
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder("utf-8");
+                let buffer = "";
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const events = buffer.split('\n\n');
+                    buffer = events.pop();
+
+                    for (const event of events) {
+                        if (event.startsWith('data: ')) {
+                            const dataStr = event.substring(6).trim();
+                            if (!dataStr) continue;
+
+                            try {
+                                const parsedData = JSON.parse(dataStr);
+
+                                if (parsedData.type === 'progress') {
+                                    loaderText.innerText = parsedData.message;
+                                }
+                                else if (parsedData.type === 'complete') {
+                                    loader.style.display = 'none';
+                                    if (parsedData.data) {
+                                        renderDashboard(parsedData.data);
+                                    }
+                                }
+                                else if (parsedData.type === 'error') {
+                                    throw new Error(parsedData.message);
+                                }
+                            } catch (err) {
+                                console.error("Error parsing JSON chunk:", err, "Raw String:", dataStr);
+                            }
+                        }
+                    }
+                }
+
+            } catch (error) {
+                loader.style.display = 'none';
+
+                // 3. Check if the error was caused by the user clicking "Stop"
+                if (error.name === 'AbortError') {
+                    dashboard.innerHTML = `<div class="error-box" style="color: #666; background: #f8f9fa; border-color: #ddd;"><strong>Request Cancelled:</strong> You stopped the AI. Ready for your next query!</div>`;
+                } else {
+                    dashboard.innerHTML = `<div class="error-box"><strong>Backend Error:</strong> ${error.message}</div>`;
+                }
+            } finally {
+                // 4. Reset UI back to normal
+                analyzeBtn.style.display = 'block';
+                stopBtn.style.display = 'none';
+                inputField.disabled = false;
+                inputField.focus();
+                currentAbortController = null; // Clear the controller
+            }
+        }
+
+        function generateTableHTML(data) {
+            if (!data || data.length === 0) return '';
+            const headers = Object.keys(data[0]);
+            let html = '<div class="table-container"><table class="data-table"><thead><tr>';
+            headers.forEach(h => { html += `<th>${h.replace(/_/g, ' ').toUpperCase()}</th>`; });
+            html += '</tr></thead><tbody>';
+            data.forEach(row => {
+                html += '<tr>';
+                headers.forEach(h => { html += `<td>${row[h]}</td>`; });
+                html += '</tr>';
+            });
+            html += '</tbody></table></div>';
+            return html;
+        }
+
+        function renderDashboard(payload) {
+            const dashboard = document.getElementById('dashboard');
+
+            payload.forEach((widget, index) => {
+                const widgetDiv = document.createElement('div');
+                widgetDiv.className = 'widget';
+
+                const formattedNarrative = widget.insight_narrative ? widget.insight_narrative.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') : '';
+
+                // 1. ALWAYS render the title and text insight
+                widgetDiv.innerHTML = `
+                    <h2 class="widget-title">${widget.title}</h2>
+                    <div class="insight-text">${formattedNarrative}</div>
+                `;
+
+                // 2. ONLY render Plotly if format is exactly 'chart'
+                if (widget.output_format === 'chart') {
+                    const chartDivId = `chart-${index}`;
+                    widgetDiv.innerHTML += `<div id="${chartDivId}"></div>`;
+                    dashboard.appendChild(widgetDiv);
+
+                    let plotData = [];
+                    let layout = { autosize: true, margin: { t: 20, b: 40, l: 40, r: 20 }, height: 400 };
+
+                    if (widget.chart_type === 'bar') {
+                        if (!widget.chart_config || widget.chart_config.x_axis_key === null) {
+                            plotData = [{
+                                x: widget.chart_config.y_axis_keys.map(k => k.replace(/_/g, ' ').toUpperCase()),
+                                y: widget.chart_config.y_axis_keys.map(k => widget.raw_data[0][k]),
+                                type: 'bar', marker: { color: '#0066cc' }
+                            }];
+                        } else {
+                            const xValues = widget.raw_data.map(row => row[widget.chart_config.x_axis_key]);
+                            plotData = widget.chart_config.y_axis_keys.map(yKey => ({
+                                x: xValues, y: widget.raw_data.map(row => row[yKey]),
+                                name: yKey.toUpperCase(), type: 'bar'
+                            }));
+                            layout.barmode = 'group';
+                        }
+                    }
+                    else if (widget.chart_type === 'pie') {
+                        plotData = [{
+                            values: widget.chart_config.pie_label_keys.map(key => widget.raw_data[0][key]),
+                            labels: widget.chart_config.pie_label_keys.map(key => key.toUpperCase()),
+                            type: 'pie', hole: 0.4
+                        }];
+                    }
+                    else if (widget.chart_type === 'line') {
+                        const xValues = widget.raw_data.map(row => row[widget.chart_config.x_axis_key]);
+                        plotData = widget.chart_config.y_axis_keys.map(yKey => ({
+                            x: xValues, y: widget.raw_data.map(row => row[yKey]),
+                            name: yKey.toUpperCase(), type: 'scatter', mode: 'lines+markers',
+                            line: { shape: 'spline', width: 3 }
+                        }));
+                    }
+
+                    if (plotData.length > 0) {
+                        Plotly.newPlot(chartDivId, plotData, layout, { displayModeBar: false });
+
+                        const downloadBtn = document.createElement('button');
+                        downloadBtn.innerHTML = "📸 Download Chart";
+                        downloadBtn.className = "download-btn";
+                        downloadBtn.onclick = () => {
+                            Plotly.downloadImage(chartDivId, {
+                                format: 'png', width: 1000, height: 600,
+                                filename: widget.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()
+                            });
+                        };
+                        widgetDiv.appendChild(downloadBtn);
+                    }
+                }
+
+                // 3. ONLY render the HTML Table if format is exactly 'table'
+                if (widget.output_format === 'table') {
+                    const tableHTML = generateTableHTML(widget.raw_data);
+                    widgetDiv.innerHTML += tableHTML;
+                }
+
+                // 4. Safely append to dashboard (covers 'insight_only' naturally)
+                if (!dashboard.contains(widgetDiv)) {
+                    dashboard.appendChild(widgetDiv);
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
